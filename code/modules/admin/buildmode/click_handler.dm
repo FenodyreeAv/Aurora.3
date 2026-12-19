@@ -6,9 +6,15 @@
 	var/list/build_buttons
 
 	var/datum/build_mode/current_build_mode
+	var/client/input_client
 
 /datum/click_handler/build_mode/New(var/mob/user)
 	..()
+
+	input_client = user.client
+	if(input_client)
+		RegisterSignal(input_client, COMSIG_CLIENT_MOUSEDRAG, PROC_REF(OnClientMouseDrag))
+		RegisterSignal(input_client, COMSIG_CLIENT_CURSOR_DRAG, PROC_REF(OnClientCursorDrag))
 
 	build_modes = list()
 	for(var/mode_type in subtypesof(/datum/build_mode))
@@ -26,6 +32,10 @@
 		build_buttons += build_button
 
 /datum/click_handler/build_mode/Destroy()
+	if(input_client)
+		UnregisterSignal(input_client, list(COMSIG_CLIENT_MOUSEDRAG, COMSIG_CLIENT_CURSOR_DRAG))
+	input_client = null
+
 	QDEL_NULL(current_build_mode)
 
 	QDEL_LIST(build_modes)
@@ -53,3 +63,13 @@
 		build_button.OnClick(params)
 	else
 		current_build_mode.OnClick(A, params)
+
+/datum/click_handler/build_mode/proc/OnClientMouseDrag(client/source, atom/from_atom, atom/to_atom, from_location, to_location, from_control, to_control, params)
+	SIGNAL_HANDLER
+	if(current_build_mode)
+		current_build_mode.OnDrag(source, from_atom, to_atom, params)
+
+/datum/click_handler/build_mode/proc/OnClientCursorDrag(client/source, dragging)
+	SIGNAL_HANDLER
+	if(!dragging && current_build_mode)
+		current_build_mode.OnDragEnd()

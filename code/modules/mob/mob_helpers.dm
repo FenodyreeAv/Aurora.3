@@ -587,7 +587,7 @@ GLOBAL_LIST_INIT(organ_rel_size, list(
 	set name = "a-intent"
 	set hidden = 1
 
-	if(ishuman(src) || isbrain(src) || isslime(src))
+	if(ishuman(src) || isbrain(src) || isslime(src) || istype(src, /mob/living/simple_animal))
 		switch(input)
 			if(I_HELP,I_DISARM,I_GRAB,I_HURT)
 				set_intent(input)

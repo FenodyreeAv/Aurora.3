@@ -111,6 +111,145 @@
 	qdel(target_mob)
 	return TEST_PASS("Polaris AI holders acquire, attack, and flee through Aurora simple mob interfaces.")
 
+/datum/unit_test/advanced_dark_gygax_special_attack_cooldown
+	name = "SIMPLE MOBS: Advanced Dark Gygax special attack range and cooldown"
+	groups = list("generic", "simple mob ai")
+
+/datum/unit_test/advanced_dark_gygax_special_attack_cooldown/start_test()
+	var/turf/hostile_turf = locate(2, 2, 1)
+	if(!hostile_turf)
+		return TEST_FAIL("Could not locate a spawn turf for the Advanced Dark Gygax range test.")
+	var/turf/adjacent_turf = get_step(hostile_turf, NORTH)
+	var/turf/max_range_turf = locate(2, 9, 1)
+	var/turf/out_of_range_turf = locate(2, 10, 1)
+	if(!adjacent_turf || !max_range_turf || !out_of_range_turf)
+		return TEST_FAIL("Could not locate turfs for the Advanced Dark Gygax attack range test.")
+
+	var/mob/living/simple_animal/hostile/advanced_dark_gygax/gygax = new(hostile_turf)
+	if(!gygax.AICheckSpecialAttack(adjacent_turf) || !gygax.AICheckSpecialAttack(max_range_turf))
+		qdel(gygax)
+		return TEST_FAIL("The Advanced Dark Gygax special attack was unavailable inside its configured range.")
+	if(gygax.AICheckSpecialAttack(hostile_turf) || gygax.AICheckSpecialAttack(out_of_range_turf))
+		qdel(gygax)
+		return TEST_FAIL("The Advanced Dark Gygax special attack was available outside its configured range.")
+
+	gygax.next_special_attack = world.time + gygax.special_attack_cooldown
+	var/cooldown_blocks_attack = !gygax.AICheckSpecialAttack(adjacent_turf)
+	qdel(gygax)
+	if(!cooldown_blocks_attack)
+		return TEST_FAIL("The Advanced Dark Gygax could use its special attack during cooldown.")
+	return TEST_PASS("The Advanced Dark Gygax special attack respects its range and cooldown.")
+
+/datum/unit_test/advanced_dark_gygax_intent_switching
+	name = "SIMPLE MOBS: Advanced Dark Gygax intent switching"
+	groups = list("generic", "simple mob ai")
+
+/datum/unit_test/advanced_dark_gygax_intent_switching/start_test()
+	var/turf/hostile_turf = locate(2, 2, 1)
+	if(!hostile_turf)
+		return TEST_FAIL("Could not locate a spawn turf for the Advanced Dark Gygax intent test.")
+
+	var/mob/living/simple_animal/hostile/advanced_dark_gygax/gygax = new(hostile_turf)
+	gygax.a_intent = I_HURT
+	gygax.a_intent_change("right")
+	if(gygax.a_intent != I_HELP)
+		qdel(gygax)
+		return TEST_FAIL("The Advanced Dark Gygax could not cycle intents forward.")
+
+	gygax.a_intent_change(I_DISARM)
+	if(gygax.a_intent != I_DISARM)
+		qdel(gygax)
+		return TEST_FAIL("The Advanced Dark Gygax could not select an intent directly.")
+
+	gygax.a_intent_change("right")
+	if(gygax.a_intent != I_GRAB)
+		qdel(gygax)
+		return TEST_FAIL("The Advanced Dark Gygax could not cycle intents after direct selection.")
+
+	gygax.a_intent_change("left")
+	var/intent_cycle_works_both_ways = gygax.a_intent == I_DISARM
+	qdel(gygax)
+	if(!intent_cycle_works_both_ways)
+		return TEST_FAIL("The Advanced Dark Gygax could not cycle intents backward.")
+	return TEST_PASS("The Advanced Dark Gygax can select and cycle its attack intents.")
+
+/mob/living/simple_animal/hostile/advanced_dark_gygax/unit_test
+	var/last_special_attack_intent
+
+/mob/living/simple_animal/hostile/advanced_dark_gygax/unit_test/electric_defense()
+	SHOULD_CALL_PARENT(FALSE)
+	last_special_attack_intent = I_DISARM
+
+/mob/living/simple_animal/hostile/advanced_dark_gygax/unit_test/launch_rockets(atom/target)
+	SHOULD_CALL_PARENT(FALSE)
+	last_special_attack_intent = I_HURT
+
+/mob/living/simple_animal/hostile/advanced_dark_gygax/unit_test/launch_microsingularity(atom/target)
+	SHOULD_CALL_PARENT(FALSE)
+	last_special_attack_intent = I_GRAB
+
+/datum/unit_test/advanced_dark_gygax_player_special_attacks
+	name = "SIMPLE MOBS: Advanced Dark Gygax player intent attacks"
+	groups = list("generic", "simple mob ai")
+
+/datum/unit_test/advanced_dark_gygax_player_special_attacks/start_test()
+	var/turf/hostile_turf = locate(2, 2, 1)
+	if(!hostile_turf)
+		return TEST_FAIL("Could not locate a spawn turf for the Advanced Dark Gygax player attack test.")
+
+	var/turf/adjacent_turf = get_step(hostile_turf, NORTH)
+	var/turf/ranged_turf = locate(2, 5, 1)
+	if(!adjacent_turf || !ranged_turf)
+		return TEST_FAIL("Could not locate turfs for the Advanced Dark Gygax player attack test.")
+
+	var/mob/living/simple_animal/hostile/advanced_dark_gygax/unit_test/gygax = new(hostile_turf)
+	gygax.a_intent = I_HURT
+	if(!gygax.RangedAttack(ranged_turf) || gygax.last_special_attack_intent != I_HURT)
+		qdel(gygax)
+		return TEST_FAIL("A ranged player click did not use the selected rocket attack.")
+
+	gygax.next_special_attack = 0
+	gygax.a_intent = I_DISARM
+	if(!gygax.UnarmedAttack(adjacent_turf, TRUE) || gygax.last_special_attack_intent != I_DISARM)
+		qdel(gygax)
+		return TEST_FAIL("An adjacent player click did not use the selected electric attack.")
+
+	gygax.next_special_attack = 0
+	gygax.a_intent = I_GRAB
+	if(!gygax.RangedAttack(ranged_turf) || gygax.last_special_attack_intent != I_GRAB)
+		qdel(gygax)
+		return TEST_FAIL("A ranged player click did not use the selected singularity attack.")
+
+	qdel(gygax)
+	return TEST_PASS("Player clicks invoke the special attack selected by the Gygax's intent.")
+
+/datum/unit_test/simple_mob_ai_reposition
+	name = "SIMPLE MOBS: Hostile AI resumes target acquisition after a forced reposition"
+	groups = list("generic", "simple mob ai")
+
+/datum/unit_test/simple_mob_ai_reposition/start_test()
+	var/turf/hostile_turf = locate(2, 2, 1)
+	var/turf/target_turf = get_step(hostile_turf, EAST)
+	if(!hostile_turf || !target_turf)
+		return TEST_FAIL("Could not locate adjacent turfs for the AI reposition test.")
+
+	var/mob/living/simple_animal/hostile/unit_test_ai/hostile_mob = new(hostile_turf)
+	var/mob/living/simple_animal/unit_test_ai_target/target_mob = new(target_turf)
+	var/datum/ai_holder/holder = hostile_mob.ai_holder
+	holder.give_destination(hostile_turf, 1, TRUE)
+	holder.walk_to_destination()
+	var/reposition_ended_idle = holder.stance == AI_STANCE_IDLE
+	holder.handle_strategicals()
+	var/reacquired_target = holder.target == target_mob
+
+	qdel(hostile_mob)
+	qdel(target_mob)
+	if(!reposition_ended_idle)
+		return TEST_FAIL("A reposition with no current target did not return the AI to idle.")
+	if(!reacquired_target)
+		return TEST_FAIL("Hostile AI failed to reacquire a visible target after repositioning.")
+	return TEST_PASS("Hostile AI returns to target acquisition after a forced reposition.")
+
 /mob/living/simple_animal/hostile/syndicate/ranged/unit_test_reload
 	npc_firearm_type = /obj/item/gun/projectile/automatic/mini_uzi
 

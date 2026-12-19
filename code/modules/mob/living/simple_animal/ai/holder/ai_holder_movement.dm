@@ -12,12 +12,12 @@
 	if(QDELETED(holder))
 		return
 	if(!destination)
-		set_stance(stance == AI_STANCE_REPOSITION ? AI_STANCE_APPROACH : AI_STANCE_IDLE)
+		set_stance(stance == AI_STANCE_REPOSITION && target ? AI_STANCE_APPROACH : AI_STANCE_IDLE)
 		return
 	if(holder.z == destination.z && get_dist(holder, destination) <= min_distance_to_destination)
 		destination = null
 		forget_path()
-		set_stance(stance == AI_STANCE_REPOSITION ? AI_STANCE_APPROACH : AI_STANCE_IDLE)
+		set_stance(stance == AI_STANCE_REPOSITION && target ? AI_STANCE_APPROACH : AI_STANCE_IDLE)
 		return
 	if(walk_path(destination, min_distance_to_destination) == AI_MOVEMENT_FAILED && !QDELETED(holder) && holder.z != destination?.z && !length(path))
 		give_up_movement()

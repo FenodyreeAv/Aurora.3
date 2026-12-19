@@ -20,6 +20,12 @@
 /datum/build_mode/proc/OnClick(var/atom/A, var/list/parameters)
 	return
 
+/datum/build_mode/proc/OnDrag(var/client/source, var/atom/from_atom, var/atom/to_atom, var/params)
+	return
+
+/datum/build_mode/proc/OnDragEnd()
+	return
+
 /datum/build_mode/proc/Configurate()
 	return
 
